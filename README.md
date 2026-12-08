@@ -208,8 +208,10 @@ There is no model download and no API call. `src/lib/retrieval.js` provides:
 | **Cross-encoder** | **A heuristic stand-in**, not a trained model — token-level soft matching blended with whole-text similarity through a sigmoid. Labelled as such in the UI. |
 
 Character trigrams are what make paraphrase work without a trained model: `virus`
-and `viral` both contain `#vi` and `vir`, so they land near each other, while
-unrelated words collide in none of the 256 buckets and score a clean zero.
+and `viral` both contain `#vi` and `vir`, so they land near each other. Unrelated
+words usually score at or near zero, but not always: 256 buckets are few, so
+trigrams that have nothing in common can hash to the same one — `fever`↔`ice`
+scores 0.516 without sharing a single trigram.
 
 ---
 
@@ -254,7 +256,7 @@ scripts/
   results.mjs             regenerates docs/RESULTS.md
   screenshots.mjs         regenerates docs/screenshots/
 tests/
-  retrieval.test.js       13 tests over the scoring engine
+  retrieval.test.js       14 tests over the scoring engine
 ```
 
 ---

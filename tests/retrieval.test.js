@@ -104,6 +104,22 @@ test('morphologically related tokens score far above unrelated ones', () => {
   assert.ok(Math.abs(cosineSim(embedToken('virus'), embedToken('virus')) - 1) < 1e-12)
 })
 
+test('unrelated words can collide in the hash buckets and score above zero', () => {
+  // Trigrams are hashed into EMBED_DIMS buckets, so two words with no letter
+  // sequence in common can still share buckets. The README once promised a
+  // clean zero for unrelated words; this pair, both from the sample corpora,
+  // is the counterexample.
+  const grams = word => {
+    const padded = `#${word}#`
+    return new Set(Array.from({ length: padded.length - 2 }, (_, i) => padded.slice(i, i + 3)))
+  }
+  const fever = grams('fever')
+  assert.ok([...grams('ice')].every(g => !fever.has(g)), 'fever and ice share no trigram')
+
+  const sim = cosineSim(embedToken('fever'), embedToken('ice'))
+  assert.ok(sim > 0.5, `fever~ice collide in the buckets, expected > 0.5, got ${sim}`)
+})
+
 test('cosineSim returns 0 for a zero vector instead of NaN', () => {
   const zero = new Array(EMBED_DIMS).fill(0)
   const v = embedToken('portfolio')

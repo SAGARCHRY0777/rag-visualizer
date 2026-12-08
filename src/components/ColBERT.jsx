@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { useCorpus } from '../state/CorpusContext'
 import { Card, Label, Badge, SectionHeader, RankBadge } from './UI'
 import { QueryPanel, EmptyState } from './Inputs'
-import { maxSim } from '../lib/retrieval'
+import { maxSim, rankBy } from '../lib/retrieval'
 
 function simColor(s) {
   if (s >= 0.7) return 'var(--c2)'
@@ -15,10 +15,10 @@ export default function ColBERT() {
   const { query, activeDocs } = useCorpus()
   const [activeToken, setActiveToken] = useState(null)
 
-  const results = useMemo(() => activeDocs
-    .map(d => ({ ...d, ...maxSim(query, d.text) }))
-    .sort((a, b) => b.total - a.total),
-  [activeDocs, query])
+  const results = useMemo(() => rankBy(
+    activeDocs.map(d => ({ ...d, ...maxSim(query, d.text) })),
+    d => d.total,
+  ), [activeDocs, query])
 
   const queryTokens = results[0]?.perToken.map(p => p.queryToken) ?? []
   const selected = activeToken !== null && activeToken < queryTokens.length ? activeToken : null

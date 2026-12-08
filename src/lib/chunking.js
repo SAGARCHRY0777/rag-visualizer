@@ -18,9 +18,11 @@ export function chunkFixed(tokens, size, stride) {
 }
 
 /**
- * Cut the sentence sequence at its `cuts` weakest adjacent similarities. This
- * is agglomerative clustering constrained to keep parents contiguous, which is
- * what RAPTOR-style trees do when they preserve reading order.
+ * Cut the sentence sequence at its `cuts` weakest adjacent similarities, so
+ * every parent is a contiguous run of sentences. RAPTOR itself does not cut:
+ * it clusters leaf embeddings with a Gaussian mixture over UMAP-reduced
+ * vectors, so a parent can gather sentences from anywhere in the document.
+ * Cutting is a simpler stand-in that keeps the tree in reading order.
  */
 export function buildParents(sentences, sims, cuts) {
   if (!sentences.length) return []

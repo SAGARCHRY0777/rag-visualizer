@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { useCorpus } from '../state/CorpusContext'
 import { Card, Label, SectionHeader, RankedRow, SliderRow, Badge } from './UI'
 import { QueryPanel, EmptyState } from './Inputs'
-import { cosineSim, embedText, crossEncoderScore } from '../lib/retrieval'
+import { cosineSim, embedText, crossEncoderScore, rankBy } from '../lib/retrieval'
 
 function scoreColor(s) {
   if (s >= 0.8) return 'var(--c2)'
@@ -35,20 +35,20 @@ export default function CrossEncoder() {
   const queryVec = useMemo(() => embedText(query), [query])
 
   // Stage 1: cheap retrieval over everything, exactly as the bi-encoder tab does.
-  const retrieved = useMemo(() => activeDocs
-    .map(d => ({ ...d, retrievalScore: cosineSim(queryVec, embedText(d.text)) }))
-    .sort((a, b) => b.retrievalScore - a.retrievalScore)
-    .map((d, i) => ({ ...d, retrievalRank: i + 1 })),
+  const retrieved = useMemo(() => rankBy(
+    activeDocs.map(d => ({ ...d, retrievalScore: cosineSim(queryVec, embedText(d.text)) })),
+    d => d.retrievalScore,
+  ).map(d => ({ ...d, retrievalRank: d.rank })),
   [activeDocs, queryVec])
 
   const effectiveK = Math.min(topK, retrieved.length)
   const shortlist = retrieved.slice(0, effectiveK)
 
   // Stage 2: the expensive model runs only over the shortlist.
-  const reranked = useMemo(() => shortlist
-    .map(d => ({ ...d, score: crossEncoderScore(query, d.text) }))
-    .sort((a, b) => b.score - a.score)
-    .map((d, i) => ({ ...d, finalRank: i + 1 })),
+  const reranked = useMemo(() => rankBy(
+    shortlist.map(d => ({ ...d, score: crossEncoderScore(query, d.text) })),
+    d => d.score,
+  ).map(d => ({ ...d, finalRank: d.rank })),
   [shortlist, query])
 
   const moved = reranked.filter(d => d.retrievalRank !== d.finalRank).length

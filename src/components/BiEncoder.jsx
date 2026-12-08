@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { useCorpus } from '../state/CorpusContext'
 import { Card, Label, SectionHeader, RankedRow, CompareGrid } from './UI'
 import { QueryPanel, VectorStrip, EmptyState } from './Inputs'
-import { cosineSim, embedText, EMBED_DIMS } from '../lib/retrieval'
+import { cosineSim, embedText, rankBy, EMBED_DIMS } from '../lib/retrieval'
 
 function scoreColor(s) {
   if (s >= 0.6) return 'var(--c2)'
@@ -16,13 +16,13 @@ export default function BiEncoder() {
 
   const queryVec = useMemo(() => embedText(query), [query])
 
-  const ranked = useMemo(() => activeDocs
-    .map(d => {
+  const ranked = useMemo(() => rankBy(
+    activeDocs.map(d => {
       const vec = embedText(d.text)
       return { ...d, vec, score: cosineSim(queryVec, vec) }
-    })
-    .sort((a, b) => b.score - a.score),
-  [activeDocs, queryVec])
+    }),
+    d => d.score,
+  ), [activeDocs, queryVec])
 
   const maxScore = ranked.length ? Math.max(...ranked.map(d => d.score), 0.0001) : 1
 

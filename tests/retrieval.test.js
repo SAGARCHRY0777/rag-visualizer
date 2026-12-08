@@ -14,6 +14,7 @@ import {
   rrf,
   RRF_K,
   rankBy,
+  rankBM25,
   fuseRRF,
   EMBED_DIMS,
 } from '../src/lib/retrieval.js'
@@ -244,4 +245,16 @@ test('rrf, rankBy and fuseRRF implement reciprocal rank fusion exactly', () => {
   assert.equal(byId['immune-memory'].score, rrf(2) + rrf(1))
   assert.deepEqual(byId.vaccine.parts.map(p => p.label), ['bm25', 'vector'])
   assert.ok(byId['immune-memory'].score > byId.vaccine.score, 'appearing in both lists wins')
+})
+
+test('rankBM25 leaves zero-score documents unranked, so RRF gives them no BM25 credit', () => {
+  // Only the vaccine text shares a term (immune/system/virus) with the query.
+  // Zero-score documents used to be ranked by id and earn 1/(k + rank) for it.
+  const sparse = rankBM25(QUERY, DOCS)
+  assert.deepEqual(sparse.map(d => [d.id, d.rank]), [['vaccine', 1]])
+
+  const ranks = Object.fromEntries(sparse.map(d => [d.id, d.rank]))
+  const fused = fuseRRF(DOCS.map(d => d.id), [{ label: 'BM25', ranks }])
+  const byId = Object.fromEntries(fused.map(f => [f.id, f.score]))
+  assert.deepEqual(byId, { 'immune-memory': 0, vaccine: rrf(1), markets: 0 })
 })

@@ -249,6 +249,15 @@ export function rankBy(items, key) {
 }
 
 /**
+ * The BM25 ranked list, holding only documents that share a query term. A
+ * zero score is no lexical evidence at all; ranking those documents anyway
+ * ordered them by id and handed them RRF credit for it.
+ */
+export function rankBM25(query, docs) {
+  return rankBy(bm25(query, docs).filter(d => d.score > 0), d => d.score)
+}
+
+/**
  * Fuse any number of ranked lists with Reciprocal Rank Fusion. Each list is
  * `{ label, ranks }` where `ranks` maps document id to its 1-based rank.
  */

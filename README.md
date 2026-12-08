@@ -165,15 +165,15 @@ cannot drift apart. Full tables for all three corpora: **[docs/RESULTS.md](docs/
 | `D3` | The immune system uses antibodies to neutralise viruses. | #1 · 3.809 | #1 · 0.678 | #1 · 0.954 | #1 · 3.183 | 0.03279 |
 | `D4` | Fever is a systemic immune response to infection. | #2 · 0.700 | #2 · 0.463 | #2 · 0.522 | #3 · 1.922 | 0.03226 |
 | `D2` | T-cells and B-cells are key immune lymphocytes fighting viral infections. | #3 · 0.630 | #3 · 0.311 | #3 · 0.481 | #2 · 2.063 | 0.03175 |
-| `D1` | White blood cells destroy pathogens through phagocytosis. | #4 · 0.000 | #6 · 0.044 | #6 · 0.034 | #6 · 0.258 | 0.03078 |
-| `D6` | Python is widely used for machine learning projects. | #6 · 0.000 | #4 · 0.174 | #4 · 0.060 | #4 · 0.510 | 0.03078 |
-| `D5` | Stocks surged after the Federal Reserve policy announcement. | #5 · 0.000 | #5 · 0.147 | #5 · 0.051 | #5 · 0.418 | 0.03077 |
+| `D6` | Python is widely used for machine learning projects. | — · 0.000 | #4 · 0.174 | #4 · 0.060 | #4 · 0.510 | 0.01563 |
+| `D5` | Stocks surged after the Federal Reserve policy announcement. | — · 0.000 | #5 · 0.147 | #5 · 0.051 | #5 · 0.418 | 0.01538 |
+| `D1` | White blood cells destroy pathogens through phagocytosis. | — · 0.000 | #6 · 0.044 | #6 · 0.034 | #6 · 0.258 | 0.01515 |
 
 Two things worth reading off this table:
 
-- **`D1` has no query term in it at all.** BM25 scores it 0.000 and cannot rank it
-  meaningfully, so its BM25 position (#4) is an artefact of ties. Only the dense
-  side has an opinion — the lexical gap in miniature.
+- **`D1` has no query term in it at all.** BM25 scores it 0.000 and leaves it
+  unranked (—), so it earns no BM25 credit in the fusion. Only the dense side has
+  an opinion — the lexical gap in miniature.
 - **ColBERT and the bi-encoder disagree** on `D2` vs `D4`. `D2` says *"fighting
   viral infections"* — a paraphrase spread across several tokens. Averaging it
   into one vector dilutes it to #3; MaxSim lets each query token find its own
@@ -186,7 +186,7 @@ The clearest lexical-gap case in the sample data:
 | Doc | Text | BM25 | Dense | Hybrid RRF |
 |---|---|---|---|---|
 | `D1` | Thermal expansion of warming seawater accounts for much of observed sea level rise. | #1 · 2.376 | #1 · 0.588 | 0.03279 |
-| `D2` | Melting glaciers and ice sheets add freshwater volume to the oceans. | #3 · 0.000 | #6 · 0.023 | 0.03102 |
+| `D2` | Melting glaciers and ice sheets add freshwater volume to the oceans. | — · 0.000 | #6 · 0.023 | 0.01515 |
 
 `D2` is a genuinely correct answer to the query and **both** retrievers miss it —
 it shares no vocabulary with the question at all. This is the honest failure mode
@@ -253,7 +253,7 @@ scripts/
   results.mjs             regenerates docs/RESULTS.md
   screenshots.mjs         regenerates docs/screenshots/
 tests/
-  retrieval.test.js       12 tests over the scoring engine
+  retrieval.test.js       13 tests over the scoring engine
 ```
 
 ---

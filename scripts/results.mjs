@@ -6,12 +6,12 @@
 import { writeFileSync, mkdirSync } from 'node:fs'
 import { PRESETS } from '../src/data/presets.js'
 import {
-  bm25,
   cosineSim,
   crossEncoderScore,
   embedText,
   fuseRRF,
   maxSim,
+  rankBM25,
   rankBy,
   splitSentences,
   RRF_K,
@@ -32,7 +32,7 @@ function analyse(preset) {
     docs.map(d => ({ ...d, score: cosineSim(queryVec, embedText(d.text)) })),
     d => d.score,
   )
-  const sparse = rankBy(bm25(query, docs), d => d.score)
+  const sparse = rankBM25(query, docs)
   const cross = rankBy(
     docs.map(d => ({ ...d, score: crossEncoderScore(query, d.text) })),
     d => d.score,
@@ -73,7 +73,7 @@ const sections = PRESETS.map(preset => {
   const table = rankTable(combined, [
     { label: 'Doc', value: r => `\`${r.id}\`` },
     { label: 'Text', value: r => r.text },
-    { label: 'BM25', value: r => `#${r.sparse.rank} · ${r.sparse.score.toFixed(3)}` },
+    { label: 'BM25', value: r => (r.sparse ? `#${r.sparse.rank} · ${r.sparse.score.toFixed(3)}` : '— · 0.000') },
     { label: 'Dense', value: r => `#${r.dense.rank} · ${r.dense.score.toFixed(3)}` },
     { label: 'Cross-enc', value: r => `#${r.cross.rank} · ${r.cross.score.toFixed(3)}` },
     { label: 'ColBERT', value: r => `#${r.colbert.rank} · ${r.colbert.total.toFixed(3)}` },

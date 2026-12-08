@@ -2,7 +2,10 @@ import { useMemo, useState } from 'react'
 import { useCorpus } from '../state/CorpusContext'
 import { Card, Label, SectionHeader, CompareGrid, RankBadge, SliderRow } from './UI'
 import { QueryPanel, EmptyState } from './Inputs'
-import { bm25, cosineSim, embedText, fuseRRF, rankBy, rrf } from '../lib/retrieval'
+import { cosineSim, embedText, fuseRRF, rankBM25, rankBy, rrf } from '../lib/retrieval'
+
+/** A document with no BM25 rank shares no query term with it. */
+const rankLabel = rank => (rank ? `#${rank}` : '—')
 
 export default function HybridRetrieval() {
   const { query, activeDocs } = useCorpus()
@@ -12,7 +15,7 @@ export default function HybridRetrieval() {
     if (!activeDocs.length) return null
 
     const queryVec = embedText(query)
-    const sparse = rankBy(bm25(query, activeDocs), d => d.score)
+    const sparse = rankBM25(query, activeDocs)
     const dense = rankBy(
       activeDocs.map(d => ({ ...d, score: cosineSim(queryVec, embedText(d.text)) })),
       d => d.score,
@@ -134,7 +137,7 @@ export default function HybridRetrieval() {
                     </div>
                   </div>
                   <span className="hybrid-cell" style={{ color: 'var(--c4)' }}>
-                    #{d.bm25Rank}
+                    {rankLabel(d.bm25Rank)}
                     <em>{d.bm25Score.toFixed(2)}</em>
                   </span>
                   <span className="hybrid-cell" style={{ color: 'var(--c1)' }}>
@@ -152,15 +155,17 @@ export default function HybridRetrieval() {
           <Card style={{ marginTop: 16 }}>
             <Label>Why {analysis.winner.id} wins</Label>
             <p style={{ fontSize: 13, color: 'var(--text2)', lineHeight: 1.6, margin: 0 }}>
-              {analysis.winner.id} placed <strong style={{ color: 'var(--c4)' }}>#{analysis.winner.bm25Rank}</strong> in
+              {analysis.winner.id} placed <strong style={{ color: 'var(--c4)' }}>{rankLabel(analysis.winner.bm25Rank)}</strong> in
               BM25 and <strong style={{ color: 'var(--c1)' }}>#{analysis.winner.denseRank}</strong> in dense retrieval,
-              contributing 1/({k}+{analysis.winner.bm25Rank}) = {rrf(analysis.winner.bm25Rank, k).toFixed(5)} and
+              contributing {analysis.winner.bm25Rank
+                ? `1/(${k}+${analysis.winner.bm25Rank}) = ${rrf(analysis.winner.bm25Rank, k).toFixed(5)}`
+                : 'nothing from BM25'} and
               1/({k}+{analysis.winner.denseRank}) = {rrf(analysis.winner.denseRank, k).toFixed(5)} for a fused{' '}
               <strong style={{ color: 'var(--c2)' }}>{analysis.winner.score.toFixed(5)}</strong>.
               {analysis.runnerUp && (
                 <>
                   {' '}Runner-up {analysis.runnerUp.id} scored {analysis.runnerUp.score.toFixed(5)} from
-                  ranks #{analysis.runnerUp.bm25Rank} and #{analysis.runnerUp.denseRank} — a margin of{' '}
+                  ranks {rankLabel(analysis.runnerUp.bm25Rank)} and #{analysis.runnerUp.denseRank} — a margin of{' '}
                   {(analysis.winner.score - analysis.runnerUp.score).toFixed(5)}.
                   {analysis.winner.bm25Rank > 1 && analysis.winner.denseRank > 1 && (
                     <> Note that {analysis.winner.id} did not top either individual list; consistency
@@ -201,9 +206,6 @@ export default function HybridRetrieval() {
                             {t.term} ×{t.tf} → {t.contribution.toFixed(2)}
                           </span>
                         ))}
-                        {d.terms.every(t => t.tf === 0) && (
-                          <span style={{ fontSize: 11, color: 'var(--text3)' }}>no query terms present</span>
-                        )}
                       </div>
                     </div>
                   ))}

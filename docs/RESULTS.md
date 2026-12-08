@@ -17,9 +17,9 @@ reproduce the behaviour each method is known for.
 | `D3` | The immune system uses antibodies to neutralise viruses. | #1 · 3.809 | #1 · 0.678 | #1 · 0.954 | #1 · 3.183 | 0.03279 |
 | `D4` | Fever is a systemic immune response to infection. | #2 · 0.700 | #2 · 0.463 | #2 · 0.522 | #3 · 1.922 | 0.03226 |
 | `D2` | T-cells and B-cells are key immune lymphocytes fighting viral infections. | #3 · 0.630 | #3 · 0.311 | #3 · 0.481 | #2 · 2.063 | 0.03175 |
-| `D1` | White blood cells destroy pathogens through phagocytosis. | #4 · 0.000 | #6 · 0.044 | #6 · 0.034 | #6 · 0.258 | 0.03078 |
-| `D6` | Python is widely used for machine learning projects. | #6 · 0.000 | #4 · 0.174 | #4 · 0.060 | #4 · 0.510 | 0.03078 |
-| `D5` | Stocks surged after the Federal Reserve policy announcement. | #5 · 0.000 | #5 · 0.147 | #5 · 0.051 | #5 · 0.418 | 0.03077 |
+| `D6` | Python is widely used for machine learning projects. | — · 0.000 | #4 · 0.174 | #4 · 0.060 | #4 · 0.510 | 0.01563 |
+| `D5` | Stocks surged after the Federal Reserve policy announcement. | — · 0.000 | #5 · 0.147 | #5 · 0.051 | #5 · 0.418 | 0.01538 |
+| `D1` | White blood cells destroy pathogens through phagocytosis. | — · 0.000 | #6 · 0.044 | #6 · 0.034 | #6 · 0.258 | 0.01515 |
 
 **Chunking:** 10 sentences · adjacent similarity ranges 0.121–0.348 · the weakest boundary is between S2 and S3, which is where semantic chunking splits first.
 
@@ -37,8 +37,8 @@ reproduce the behaviour each method is known for.
 | `D3` | A B-tree index supports both equality lookups and ordered range scans. | #1 · 1.030 | #3 · 0.206 | #3 · 0.215 | #4 · 1.680 | 0.03227 |
 | `D4` | Indexes slow down writes because every insert must update every index. | #2 · 1.030 | #2 · 0.307 | #2 · 0.285 | #2 · 1.827 | 0.03226 |
 | `D1` | The query planner picks a sequential scan when it estimates most rows will match. | #4 · 0.917 | #4 · 0.180 | #4 · 0.214 | #3 · 1.730 | 0.03125 |
-| `D5` | Vacuum reclaims dead tuples left behind by updates and deletes. | #5 · 0.000 | #5 · 0.095 | #5 · 0.049 | #5 · 0.604 | 0.03077 |
-| `D6` | The restaurant serves breakfast until eleven on weekends. | #6 · 0.000 | #6 · 0.075 | #6 · 0.040 | #6 · 0.425 | 0.03030 |
+| `D5` | Vacuum reclaims dead tuples left behind by updates and deletes. | — · 0.000 | #5 · 0.095 | #5 · 0.049 | #5 · 0.604 | 0.01538 |
+| `D6` | The restaurant serves breakfast until eleven on weekends. | — · 0.000 | #6 · 0.075 | #6 · 0.040 | #6 · 0.425 | 0.01515 |
 
 **Chunking:** 8 sentences · adjacent similarity ranges 0.161–0.596 · the weakest boundary is between S7 and S8, which is where semantic chunking splits first.
 
@@ -54,10 +54,10 @@ reproduce the behaviour each method is known for.
 |---|---|---|---|---|---|---|
 | `D1` | Thermal expansion of warming seawater accounts for much of observed sea level rise. | #1 · 2.376 | #1 · 0.588 | #1 · 0.902 | #1 · 3.054 | 0.03279 |
 | `D5` | Albedo loss from vanishing sea ice is a reinforcing feedback loop. | #2 · 1.030 | #2 · 0.218 | #2 · 0.217 | #2 · 1.258 | 0.03226 |
-| `D3` | Carbon dioxide persists in the atmosphere for centuries after it is emitted. | #4 · 0.000 | #3 · 0.143 | #4 · 0.074 | #4 · 0.758 | 0.03150 |
-| `D2` | Melting glaciers and ice sheets add freshwater volume to the oceans. | #3 · 0.000 | #6 · 0.023 | #6 · 0.028 | #6 · 0.154 | 0.03102 |
-| `D4` | Methane is a potent but comparatively short-lived greenhouse gas. | #5 · 0.000 | #4 · 0.134 | #3 · 0.081 | #3 · 0.853 | 0.03101 |
-| `D6` | The quarterly earnings call has been moved to Thursday morning. | #6 · 0.000 | #5 · 0.113 | #5 · 0.068 | #5 · 0.736 | 0.03054 |
+| `D3` | Carbon dioxide persists in the atmosphere for centuries after it is emitted. | — · 0.000 | #3 · 0.143 | #4 · 0.074 | #4 · 0.758 | 0.01587 |
+| `D4` | Methane is a potent but comparatively short-lived greenhouse gas. | — · 0.000 | #4 · 0.134 | #3 · 0.081 | #3 · 0.853 | 0.01563 |
+| `D6` | The quarterly earnings call has been moved to Thursday morning. | — · 0.000 | #5 · 0.113 | #5 · 0.068 | #5 · 0.736 | 0.01538 |
+| `D2` | Melting glaciers and ice sheets add freshwater volume to the oceans. | — · 0.000 | #6 · 0.023 | #6 · 0.028 | #6 · 0.154 | 0.01515 |
 
 **Chunking:** 8 sentences · adjacent similarity ranges 0.183–0.368 · the weakest boundary is between S4 and S5, which is where semantic chunking splits first.
 

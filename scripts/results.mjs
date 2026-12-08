@@ -2,8 +2,11 @@
  * Runs every retrieval method over each sample corpus and writes the rankings
  * to docs/RESULTS.md, so the numbers quoted in the README are generated rather
  * than hand-copied. Run with `npm run results`.
+ *
+ * `--check` writes nothing and exits 1 if docs/RESULTS.md differs from a fresh
+ * run. CI runs it, which is what makes "can never drift apart" true.
  */
-import { writeFileSync, mkdirSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { PRESETS } from '../src/data/presets.js'
 import {
   cosineSim,
@@ -120,6 +123,18 @@ reproduce the behaviour each method is known for.
 ${sections}
 `
 
-mkdirSync('docs', { recursive: true })
-writeFileSync('docs/RESULTS.md', out)
-console.log(out)
+const target = 'docs/RESULTS.md'
+
+if (process.argv.includes('--check')) {
+  // Git on Windows may check the file out with CRLF; that is not drift.
+  const current = existsSync(target) ? readFileSync(target, 'utf8').replace(/\r\n/g, '\n') : ''
+  if (current !== out) {
+    console.error(`${target} is stale: run \`npm run results\` and commit it.`)
+    process.exit(1)
+  }
+  console.log(`${target} is current.`)
+} else {
+  mkdirSync('docs', { recursive: true })
+  writeFileSync(target, out)
+  console.log(out)
+}

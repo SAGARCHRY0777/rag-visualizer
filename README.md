@@ -232,7 +232,7 @@ npm run dev
 | `npm run build` | Production build to `dist/` |
 | `npm run lint` | ESLint 9 flat config |
 | `npm test` | Unit tests for the retrieval engine (`node --test`) |
-| `npm run check` | lint + test + build — what CI runs |
+| `npm run check` | lint + test + results check + build — what CI runs |
 | `npm run results` | Regenerate `docs/RESULTS.md` from the live code |
 | `npm run shots` | Recapture `docs/screenshots/` by driving local Chrome |
 

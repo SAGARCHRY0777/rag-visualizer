@@ -33,7 +33,7 @@
     "preview": "vite preview",
     "lint": "eslint .",
     "test": "node --test",
-    "check": "npm run lint && npm test && npm run build",
+    "check": "npm run lint && npm test && node scripts/results.mjs --check && npm run build",
     "shots": "node scripts/screenshots.mjs",
     "predeploy": "npm run build",
     "deploy": "gh-pages -d dist",

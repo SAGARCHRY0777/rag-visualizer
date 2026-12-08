@@ -274,3 +274,8 @@ test('rankBM25 leaves zero-score documents unranked, so RRF gives them no BM25 c
   const byId = Object.fromEntries(fused.map(f => [f.id, f.score]))
   assert.deepEqual(byId, { 'immune-memory': 0, vaccine: rrf(1), markets: 0 })
 })
+
+test('rankBy breaks ties in natural id order, so D2 ranks before D10', () => {
+  const tied = [{ id: 'D10', s: 1 }, { id: 'D2', s: 1 }, { id: 'D1', s: 1 }]
+  assert.deepEqual(rankBy(tied, x => x.s).map(r => r.id), ['D1', 'D2', 'D10'])
+})

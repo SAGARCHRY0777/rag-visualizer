@@ -244,7 +244,7 @@ export function rankBy(items, key) {
     // order produced different ranks -- and RRF fuses on rank, so the fused
     // ranking moved too. Tie-break on id to make the ranking a function of the
     // documents rather than of the order they happened to arrive in.
-    .sort((a, b) => key(b) - key(a) || String(a.id ?? '').localeCompare(String(b.id ?? '')))
+    .sort((a, b) => key(b) - key(a) || String(a.id ?? '').localeCompare(String(b.id ?? ''), undefined, { numeric: true }))
     .map((item, i) => ({ ...item, rank: i + 1 }))
 }
 

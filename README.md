@@ -236,7 +236,7 @@ npm run dev
 | `npm run results` | Regenerate `docs/RESULTS.md` from the live code |
 | `npm run shots` | Recapture `docs/screenshots/` by driving local Chrome |
 
-Requires Node 20+. `npm run shots` additionally needs Google Chrome installed —
+Requires Node 22+. `npm run shots` additionally needs Google Chrome installed —
 it drives your existing browser via `playwright-core` rather than downloading one.
 
 ---

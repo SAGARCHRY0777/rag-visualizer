@@ -25,7 +25,8 @@ export default [
     },
     settings: {
       react: {
-        version: '18.3',
+        // Read from node_modules, so a React upgrade cannot leave this behind.
+        version: 'detect',
       },
     },
     plugins: {

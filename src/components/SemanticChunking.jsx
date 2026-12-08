@@ -43,7 +43,9 @@ export default function SemanticChunking() {
   const min = Math.max(0, Math.floor(weakest * 100) / 100)
   const max = Math.min(1, Math.ceil(strongest * 100) / 100)
   const step = Math.max(0.005, Math.round(((max - min) / 20) * 1000) / 1000)
-  const threshold = override ?? Math.round(((min + max) / 2) * 1000) / 1000
+  // The override outlives a corpus switch or an edit, either of which moves the
+  // range; clamped on read, it can never sit outside the slider showing it.
+  const threshold = Math.min(max, Math.max(min, override ?? Math.round(((min + max) / 2) * 1000) / 1000))
 
   const splits = useMemo(
     () => sims.map((s, i) => (s < threshold ? i : -1)).filter(i => i >= 0),

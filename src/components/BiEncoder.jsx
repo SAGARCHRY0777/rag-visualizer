@@ -95,10 +95,12 @@ export default function BiEncoder() {
       <Card style={{ marginTop: 16 }}>
         <Label>What to try</Label>
         <p style={{ fontSize: 13, color: 'var(--text2)', lineHeight: 1.6, margin: 0 }}>
-          Reword the query so it shares no vocabulary with the best document — a
-          bi-encoder still finds it, because the vectors encode overlapping subwords
-          rather than exact terms. Then add an off-topic document and watch it settle
-          near zero regardless of how long it is.
+          Swap a query word for another form of it — “viral” for “virus”, “immunity”
+          for “immune” — and documents using the original form still score, because
+          the vectors encode overlapping subwords rather than exact terms. A true
+          paraphrase that shares no subwords will not match here; that takes a trained
+          encoder. Then add an off-topic document and watch it settle near zero
+          regardless of how long it is.
         </p>
       </Card>
     </div>

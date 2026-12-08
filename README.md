@@ -207,8 +207,10 @@ There is no model download and no API call. `src/lib/retrieval.js` provides:
 | **RRF** | The real formula, `1/(k + rank)` summed across lists, with `k` adjustable. |
 | **Cross-encoder** | **A heuristic stand-in**, not a trained model — token-level soft matching blended with whole-text similarity through a sigmoid. Labelled as such in the UI. |
 
-Character trigrams are what make paraphrase work without a trained model: `virus`
-and `viral` both contain `#vi` and `vir`, so they land near each other. Unrelated
+Character trigrams are what let related word forms match without a trained model:
+`virus` and `viral` both contain `#vi` and `vir`, so they land near each other.
+That is as far as it goes — a true paraphrase that shares no subwords with the
+document gets no help, which is the gap a trained encoder closes. Unrelated
 words usually score at or near zero, but not always: 256 buckets are few, so
 trigrams that have nothing in common can hash to the same one — `fever`↔`ice`
 scores 0.516 without sharing a single trigram.

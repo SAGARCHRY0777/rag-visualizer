@@ -213,7 +213,7 @@ function sigmoid(x) {
 /**
  * A stand-in for a joint query+document transformer. A real cross-encoder sees
  * both sequences in the same attention layers; this approximates that by
- * rewarding per-token soft matches (which catch paraphrase) more heavily than
+ * rewarding per-token soft matches (which catch related word forms) more heavily than
  * whole-document cosine, then squashing to [0, 1] the way a trained reranker's
  * sigmoid head does. Directionally right, not a trained model.
  */

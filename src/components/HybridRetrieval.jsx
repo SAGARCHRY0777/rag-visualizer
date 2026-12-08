@@ -162,7 +162,7 @@ export default function HybridRetrieval() {
                   {' '}Runner-up {analysis.runnerUp.id} scored {analysis.runnerUp.score.toFixed(5)} from
                   ranks #{analysis.runnerUp.bm25Rank} and #{analysis.runnerUp.denseRank} — a margin of{' '}
                   {(analysis.winner.score - analysis.runnerUp.score).toFixed(5)}.
-                  {analysis.winner.bm25Rank !== analysis.winner.denseRank && (
+                  {analysis.winner.bm25Rank > 1 && analysis.winner.denseRank > 1 && (
                     <> Note that {analysis.winner.id} did not top either individual list; consistency
                     across both is what RRF rewards.</>
                   )}

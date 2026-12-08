@@ -98,9 +98,11 @@ ${table}
     bm25Zero
       ? 'no query term appears literally in any document, so BM25 scores everything zero and the fused ranking is carried entirely by the dense retriever — the lexical gap hybrid search exists to close.'
       : `top-ranked \`${combined[0].id}\` placed #${combined[0].sparse.rank} in BM25 and #${combined[0].dense.rank} in dense retrieval.${
-          combined[0].sparse.rank !== combined[0].dense.rank
+          combined[0].sparse.rank > 1 && combined[0].dense.rank > 1
             ? ' It topped neither list outright — RRF rewards consistency across both.'
-            : ' Both retrievers agreed on it.'
+            : combined[0].sparse.rank === combined[0].dense.rank
+              ? ' Both retrievers agreed on it.'
+              : ` Only ${combined[0].sparse.rank === 1 ? 'BM25' : 'dense retrieval'} ranked it first.`
         }`
   }`
 }).join('\n\n---\n\n')

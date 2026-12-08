@@ -42,7 +42,7 @@ reproduce the behaviour each method is known for.
 
 **Chunking:** 8 sentences · adjacent similarity ranges 0.161–0.596 · the weakest boundary is between S7 and S8, which is where semantic chunking splits first.
 
-**Observation:** top-ranked `D2` placed #3 in BM25 and #1 in dense retrieval. It topped neither list outright — RRF rewards consistency across both.
+**Observation:** top-ranked `D2` placed #3 in BM25 and #1 in dense retrieval. Only dense retrieval ranked it first.
 
 ---
 

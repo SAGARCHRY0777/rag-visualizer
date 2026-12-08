@@ -4,9 +4,10 @@ An interactive playground for the two stages that decide whether a RAG pipeline
 works: **how documents get split**, and **how the right pieces get found**.
 
 Paste your own text, type your own query, and watch every chunk boundary and
-similarity score recompute live. Nothing is pre-baked and nothing is called over
-the network — the embeddings, BM25 scores and fusion ranks are all computed in
-your browser from whatever you type.
+similarity score recompute live. Nothing is pre-baked and your text never leaves
+the browser — the embeddings, BM25 scores and fusion ranks are all computed
+locally from whatever you type. The only network requests are for the web fonts
+and the repository's star count on GitHub.
 
 🔗 **Live demo:** https://SAGARCHRY0777.github.io/rag-visualizer/
 

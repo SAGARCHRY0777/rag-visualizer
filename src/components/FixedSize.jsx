@@ -3,19 +3,9 @@ import { CHUNK_COLORS } from '../data/palette'
 import { useCorpus } from '../state/CorpusContext'
 import { ChunkCard, Badge, SliderRow, SectionHeader, Card, Label } from './UI'
 import { DocumentInput, EmptyState } from './Inputs'
+import { chunkFixed } from '../lib/chunking'
 
 const MAX_CHUNK = 120
-
-function chunkFixed(tokens, size, stride) {
-  const chunks = []
-  for (let i = 0; i < tokens.length; i += stride) {
-    chunks.push({ start: i, tokens: tokens.slice(i, i + size) })
-    // The final window already reaches the end; stepping again would emit a
-    // chunk that is a strict suffix of this one.
-    if (i + size >= tokens.length) break
-  }
-  return chunks
-}
 
 export default function FixedSize() {
   const { document } = useCorpus()

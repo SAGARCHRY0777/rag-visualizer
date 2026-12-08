@@ -3,24 +3,8 @@ import { CHUNK_COLORS } from '../data/palette'
 import { useCorpus } from '../state/CorpusContext'
 import { ChunkCard, Badge, Card, Label, SectionHeader, SliderRow } from './UI'
 import { DocumentInput, EmptyState } from './Inputs'
-import { cosineSim, embedText, contentTokens } from '../lib/retrieval'
-
-/** Terms that appear in a group but rarely elsewhere — a cheap topic label. */
-function topTerms(indices, sentences, limit = 3) {
-  const inGroup = new Map()
-  const inRest = new Map()
-  sentences.forEach((s, i) => {
-    const target = indices.includes(i) ? inGroup : inRest
-    for (const t of new Set(contentTokens(s))) {
-      target.set(t, (target.get(t) ?? 0) + 1)
-    }
-  })
-  return [...inGroup.entries()]
-    .map(([term, count]) => ({ term, weight: count / (1 + (inRest.get(term) ?? 0)) }))
-    .sort((a, b) => b.weight - a.weight || a.term.localeCompare(b.term))
-    .slice(0, limit)
-    .map(t => t.term)
-}
+import { cosineSim, embedText } from '../lib/retrieval'
+import { topTerms } from '../lib/chunking'
 
 export default function SemanticChunking() {
   const { sentences } = useCorpus()

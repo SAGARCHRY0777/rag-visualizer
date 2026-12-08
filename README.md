@@ -246,6 +246,7 @@ it drives your existing browser via `playwright-core` rather than downloading on
 ```
 src/
   lib/retrieval.js        embeddings, BM25, MaxSim, RRF — no dependencies
+  lib/chunking.js         fixed-size windows, RAPTOR parents, topic labels
   state/CorpusContext.jsx shared document/query/candidates, persisted
   data/presets.js         the three sample corpora
   data/palette.js         chunk colours
@@ -259,6 +260,7 @@ scripts/
   screenshots.mjs         regenerates docs/screenshots/
 tests/
   retrieval.test.js       14 tests over the scoring engine
+  chunking.test.js        4 tests over the chunking logic
 ```
 
 ---

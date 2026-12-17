@@ -88,10 +88,10 @@ try {
       deviceScaleFactor: 2,
     })
     await page.goto(`${BASE}#/semantic`, { waitUntil: 'networkidle' })
-    await page.evaluate(t => {
-      localStorage.setItem('rag-visualizer:theme', t)
-      document.documentElement.setAttribute('data-theme', t)
-    }, theme)
+    // Reload so the app reads the theme itself; setting data-theme alone left the
+    // switcher highlighting the wrong one.
+    await page.evaluate(t => localStorage.setItem('rag-visualizer:theme', t), theme)
+    await page.reload({ waitUntil: 'networkidle' })
     await page.evaluate(() => document.fonts.ready)
     await page.waitForTimeout(400)
     await page.screenshot({ path: `${OUT}/themes/${theme}.png` })

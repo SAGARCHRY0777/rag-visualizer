@@ -12,13 +12,14 @@ import {
   cosineSim,
   crossEncoderScore,
   embedText,
-  fuseRRF,
+  hybridRank,
   maxSim,
-  rankBM25,
   rankBy,
   splitSentences,
   RRF_K,
 } from '../src/lib/retrieval.js'
+
+const rankLabel = rank => (rank ? `#${rank}` : '—')
 
 function rankTable(rows, columns) {
   const header = `| ${columns.map(c => c.label).join(' | ')} |`
@@ -29,13 +30,7 @@ function rankTable(rows, columns) {
 
 function analyse(preset) {
   const { query, docs, document } = preset
-  const queryVec = embedText(query)
-
-  const dense = rankBy(
-    docs.map(d => ({ ...d, score: cosineSim(queryVec, embedText(d.text)) })),
-    d => d.score,
-  )
-  const sparse = rankBM25(query, docs)
+  const { sparse, dense, fused, top } = hybridRank(query, docs)
   const cross = rankBy(
     docs.map(d => ({ ...d, score: crossEncoderScore(query, d.text) })),
     d => d.score,
@@ -45,39 +40,33 @@ function analyse(preset) {
     d => d.total,
   )
 
-  const denseRanks = Object.fromEntries(dense.map(d => [d.id, d.rank]))
-  const sparseRanks = Object.fromEntries(sparse.map(d => [d.id, d.rank]))
-  const fused = fuseRRF(
-    docs.map(d => d.id),
-    [{ label: 'BM25', ranks: sparseRanks }, { label: 'Dense', ranks: denseRanks }],
-  ).sort((a, b) => b.score - a.score || a.id.localeCompare(b.id))
-
   const sentences = splitSentences(document)
   const vectors = sentences.map(embedText)
   const sims = vectors.slice(0, -1).map((v, i) => cosineSim(v, vectors[i + 1]))
 
-  return { dense, sparse, cross, colbert, fused, denseRanks, sparseRanks, sentences, sims }
+  return { dense, sparse, cross, colbert, fused, top, sentences, sims }
 }
 
 const sections = PRESETS.map(preset => {
   const a = analyse(preset)
   const byId = Object.fromEntries(preset.docs.map(d => [d.id, d.text]))
 
-  const combined = preset.docs.map(d => ({
-    id: d.id,
-    text: byId[d.id],
-    dense: a.dense.find(x => x.id === d.id),
-    sparse: a.sparse.find(x => x.id === d.id),
-    cross: a.cross.find(x => x.id === d.id),
-    colbert: a.colbert.find(x => x.id === d.id),
-    fused: a.fused.find(x => x.id === d.id),
-  })).sort((x, y) => x.fused.score < y.fused.score ? 1 : x.fused.score > y.fused.score ? -1 : 0)
+  // Rows follow the fused ranking as hybridRank sorts it, ties in id order.
+  const combined = a.fused.map(f => ({
+    id: f.id,
+    text: byId[f.id],
+    dense: a.dense.find(x => x.id === f.id),
+    sparse: a.sparse.find(x => x.id === f.id),
+    cross: a.cross.find(x => x.id === f.id),
+    colbert: a.colbert.find(x => x.id === f.id),
+    fused: f,
+  }))
 
   const table = rankTable(combined, [
     { label: 'Doc', value: r => `\`${r.id}\`` },
     { label: 'Text', value: r => r.text },
     { label: 'BM25', value: r => (r.sparse ? `#${r.sparse.rank} · ${r.sparse.score.toFixed(3)}` : '— · 0.000') },
-    { label: 'Dense', value: r => `#${r.dense.rank} · ${r.dense.score.toFixed(3)}` },
+    { label: 'Dense', value: r => (r.dense ? `#${r.dense.rank} · ${r.dense.score.toFixed(3)}` : '— · 0.000') },
     { label: 'Cross-enc', value: r => `#${r.cross.rank} · ${r.cross.score.toFixed(3)}` },
     { label: 'ColBERT', value: r => `#${r.colbert.rank} · ${r.colbert.total.toFixed(3)}` },
     { label: 'Hybrid RRF', value: r => r.fused.score.toFixed(5) },
@@ -98,15 +87,17 @@ ${table}
 **Chunking:** ${a.sentences.length} sentences · adjacent similarity ranges ${weakest.toFixed(3)}–${strongest.toFixed(3)} · the weakest boundary is between S${boundary + 1} and S${boundary + 2}, which is where semantic chunking splits first.
 
 **Observation:** ${
-    bm25Zero
-      ? 'no query term appears literally in any document, so BM25 scores everything zero and the fused ranking is carried entirely by the dense retriever — the lexical gap hybrid search exists to close.'
-      : `top-ranked \`${combined[0].id}\` placed #${combined[0].sparse.rank} in BM25 and #${combined[0].dense.rank} in dense retrieval.${
-          combined[0].sparse.rank > 1 && combined[0].dense.rank > 1
-            ? ' It topped neither list outright — RRF rewards consistency across both.'
-            : combined[0].sparse.rank === combined[0].dense.rank
-              ? ' Both retrievers agreed on it.'
-              : ` Only ${combined[0].sparse.rank === 1 ? 'BM25' : 'dense retrieval'} ranked it first.`
-        }`
+    a.top.length > 1
+      ? `${new Intl.ListFormat('en').format(a.top.map(t => `\`${t.id}\` (BM25 ${rankLabel(t.parts[0].rank)}, dense ${rankLabel(t.parts[1].rank)})`))} tie on the fused score, so RRF cannot separate them. The table lists them in id order; that order is not a ranking.`
+      : bm25Zero
+        ? 'no query term appears literally in any document, so BM25 scores everything zero and the fused ranking is carried entirely by the dense retriever — the lexical gap hybrid search exists to close.'
+        : `top-ranked \`${combined[0].id}\` placed #${combined[0].sparse.rank} in BM25 and #${combined[0].dense.rank} in dense retrieval.${
+            combined[0].sparse.rank > 1 && combined[0].dense.rank > 1
+              ? ' It topped neither list outright — RRF rewards consistency across both.'
+              : combined[0].sparse.rank === combined[0].dense.rank
+                ? ' Both retrievers agreed on it.'
+                : ` Only ${combined[0].sparse.rank === 1 ? 'BM25' : 'dense retrieval'} ranked it first.`
+          }`
   }`
 }).join('\n\n---\n\n')
 
@@ -118,7 +109,11 @@ and the live site can never drift apart.
 
 Reciprocal Rank Fusion uses k = ${RRF_K}. Embeddings are hashed character-trigram
 bags, not a trained model: related word forms share features, which is enough to
-reproduce the behaviour each method is known for.
+reproduce the behaviour each method is known for. The cross-encoder column is a
+heuristic with hand-tuned constants, not a trained reranker.
+
+These are scores on six-document sample corpora with no relevance labels. They
+show how each method ranks, not how well it retrieves.
 
 ${sections}
 `

@@ -6,7 +6,11 @@ and the live site can never drift apart.
 
 Reciprocal Rank Fusion uses k = 60. Embeddings are hashed character-trigram
 bags, not a trained model: related word forms share features, which is enough to
-reproduce the behaviour each method is known for.
+reproduce the behaviour each method is known for. The cross-encoder column is a
+heuristic with hand-tuned constants, not a trained reranker.
+
+These are scores on six-document sample corpora with no relevance labels. They
+show how each method ranks, not how well it retrieves.
 
 ### Immunology
 
@@ -42,7 +46,7 @@ reproduce the behaviour each method is known for.
 
 **Chunking:** 8 sentences · adjacent similarity ranges 0.161–0.596 · the weakest boundary is between S7 and S8, which is where semantic chunking splits first.
 
-**Observation:** top-ranked `D2` placed #3 in BM25 and #1 in dense retrieval. Only dense retrieval ranked it first.
+**Observation:** `D2` (BM25 #3, dense #1) and `D3` (BM25 #1, dense #3) tie on the fused score, so RRF cannot separate them. The table lists them in id order; that order is not a ranking.
 
 ---
 

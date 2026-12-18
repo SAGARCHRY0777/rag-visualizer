@@ -11,6 +11,23 @@ and the repository's star count on GitHub.
 
 🔗 **Live demo:** https://SAGARCHRY0777.github.io/rag-visualizer/
 
+## At a glance
+
+- **Goal:** help engineers building RAG see why a chunk or a document wins.
+  Every split and every score is shown, and it recomputes as you type.
+- **Result:** a browser app with four chunking strategies and four retrieval
+  methods (bi-encoder, cross-encoder, ColBERT MaxSim, BM25 + dense fused with
+  RRF), plus generated tables in [docs/RESULTS.md](docs/RESULTS.md). It is not
+  measured against labelled relevance: the tables show how each method ranks,
+  not how well.
+- **Conclusion:** the demos show the lexical gap (a correct answer that shares
+  no word with the query is missed by BM25 and ranked last by dense retrieval),
+  MaxSim lifting a paraphrase that one averaged vector dilutes, and RRF
+  producing an exact tie (Databases corpus). The limits: embeddings are hashed
+  character trigrams, not a trained model; the cross-encoder is a heuristic
+  with hand-tuned constants; the corpora are six-document toys.
+- **Status:** finished, version 2.0.0. No open issues and no planned features.
+
 ---
 
 ## What you can do with it
@@ -159,6 +176,11 @@ Every number below is produced by the same functions the app runs in the
 browser, regenerated with `npm run results` — so the docs and the live site
 cannot drift apart. Full tables for all three corpora: **[docs/RESULTS.md](docs/RESULTS.md)**.
 
+Read them as scores, not as a quality measurement: each corpus has six
+documents and no relevance labels. The cross-encoder column comes from a
+heuristic with hand-tuned constants (`crossEncoderScore` in
+[src/lib/retrieval.js](src/lib/retrieval.js)), not a trained reranker.
+
 ### Immunology · _"How does the immune system fight viruses?"_
 
 | Doc | Text | BM25 | Dense | Cross-enc | ColBERT | Hybrid RRF |
@@ -215,6 +237,15 @@ words usually score at or near zero, but not always: 256 buckets are few, so
 trigrams that have nothing in common can hash to the same one — `fever`↔`ice`
 scores 0.516 without sharing a single trigram.
 
+Tokens are runs of letters, marks and digits in any script, so accented,
+German and Hindi words stay whole. Japanese and Chinese have no spaces between
+words, so each run between punctuation becomes one long token.
+
+Ranks are ordinal: equal scores take consecutive ranks in id order. In the
+hybrid view a document with a zero BM25 score or a zero cosine is left
+unranked in that list (—) and gets no RRF credit from it; when the top fused
+scores are equal, the app says the documents tie instead of naming a winner.
+
 ---
 
 ## Running it
@@ -259,8 +290,10 @@ scripts/
   results.mjs             regenerates docs/RESULTS.md
   screenshots.mjs         regenerates docs/screenshots/
 tests/
-  retrieval.test.js       14 tests over the scoring engine
-  chunking.test.js        4 tests over the chunking logic
+  retrieval.test.js       the scoring engine: tokens, sentences, BM25, MaxSim, RRF
+  chunking.test.js        the chunking logic
+  contrast.test.js        WCAG AA text contrast in every theme
+  results.test.js         docs/RESULTS.md and its --check gate
 ```
 
 ---

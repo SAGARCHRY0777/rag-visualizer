@@ -2,9 +2,9 @@ import { useMemo, useState } from 'react'
 import { useCorpus } from '../state/CorpusContext'
 import { Card, Label, SectionHeader, CompareGrid, RankBadge, SliderRow } from './UI'
 import { QueryPanel, EmptyState } from './Inputs'
-import { cosineSim, embedText, fuseRRF, rankBM25, rankBy, rrf } from '../lib/retrieval'
+import { hybridRank, rrf } from '../lib/retrieval'
 
-/** A document with no BM25 rank shares no query term with it. */
+/** An unranked document had no evidence in that list: no shared term, or a zero cosine. */
 const rankLabel = rank => (rank ? `#${rank}` : '—')
 
 export default function HybridRetrieval() {
@@ -14,37 +14,25 @@ export default function HybridRetrieval() {
   const analysis = useMemo(() => {
     if (!activeDocs.length) return null
 
-    const queryVec = embedText(query)
-    const sparse = rankBM25(query, activeDocs)
-    const dense = rankBy(
-      activeDocs.map(d => ({ ...d, score: cosineSim(queryVec, embedText(d.text)) })),
-      d => d.score,
-    )
-
-    const sparseRanks = Object.fromEntries(sparse.map(d => [d.id, d.rank]))
-    const denseRanks = Object.fromEntries(dense.map(d => [d.id, d.rank]))
+    const { sparse, dense, fused: ranked, top } = hybridRank(query, activeDocs, k)
     const byId = Object.fromEntries(activeDocs.map(d => [d.id, d]))
 
-    const fused = fuseRRF(
-      activeDocs.map(d => d.id),
-      [
-        { label: 'BM25', ranks: sparseRanks },
-        { label: 'Dense', ranks: denseRanks },
-      ],
-      k,
-    )
-      .map(f => ({
-        ...f,
-        text: byId[f.id].text,
-        bm25Rank: sparseRanks[f.id],
-        denseRank: denseRanks[f.id],
-        bm25Score: sparse.find(d => d.id === f.id)?.score ?? 0,
-        denseScore: dense.find(d => d.id === f.id)?.score ?? 0,
-        terms: sparse.find(d => d.id === f.id)?.terms ?? [],
-      }))
-      .sort((a, b) => b.score - a.score || a.id.localeCompare(b.id))
+    const fused = ranked.map(f => ({
+      ...f,
+      text: byId[f.id].text,
+      bm25Rank: f.parts[0].rank,
+      denseRank: f.parts[1].rank,
+      bm25Score: sparse.find(d => d.id === f.id)?.score ?? 0,
+      denseScore: dense.find(d => d.id === f.id)?.score ?? 0,
+    }))
 
-    return { sparse, dense, fused, winner: fused[0], runnerUp: fused[1] }
+    return {
+      sparse,
+      fused,
+      winner: fused[0],
+      runnerUp: fused[1],
+      tied: top.length > 1 ? new Intl.ListFormat('en').format(top.map(t => t.id)) : null,
+    }
   }, [activeDocs, query, k])
 
   return (
@@ -130,7 +118,7 @@ export default function HybridRetrieval() {
                       <div
                         className="bar-fill"
                         style={{
-                          width: `${Math.round((d.score / analysis.winner.score) * 100)}%`,
+                          width: `${analysis.winner.score ? Math.round((d.score / analysis.winner.score) * 100) : 0}%`,
                           height: '100%', background: 'var(--c2)', borderRadius: 2,
                         }}
                       />
@@ -141,7 +129,7 @@ export default function HybridRetrieval() {
                     <em>{d.bm25Score.toFixed(2)}</em>
                   </span>
                   <span className="hybrid-cell" style={{ color: 'var(--c1)' }}>
-                    #{d.denseRank}
+                    {rankLabel(d.denseRank)}
                     <em>{d.denseScore.toFixed(2)}</em>
                   </span>
                   <span className="hybrid-cell" style={{ color: 'var(--c2)' }}>
@@ -153,23 +141,33 @@ export default function HybridRetrieval() {
           </div>
 
           <Card style={{ marginTop: 16 }}>
-            <Label>Why {analysis.winner.id} wins</Label>
+            <Label>{analysis.tied ? `${analysis.tied} tie` : `Why ${analysis.winner.id} wins`}</Label>
             <p style={{ fontSize: 13, color: 'var(--text2)', lineHeight: 1.6, margin: 0 }}>
-              {analysis.winner.id} placed <strong style={{ color: 'var(--c4)' }}>{rankLabel(analysis.winner.bm25Rank)}</strong> in
-              BM25 and <strong style={{ color: 'var(--c1)' }}>#{analysis.winner.denseRank}</strong> in dense retrieval,
-              contributing {analysis.winner.bm25Rank
-                ? `1/(${k}+${analysis.winner.bm25Rank}) = ${rrf(analysis.winner.bm25Rank, k).toFixed(5)}`
-                : 'nothing from BM25'} and
-              1/({k}+{analysis.winner.denseRank}) = {rrf(analysis.winner.denseRank, k).toFixed(5)} for a fused{' '}
-              <strong style={{ color: 'var(--c2)' }}>{analysis.winner.score.toFixed(5)}</strong>.
-              {analysis.runnerUp && (
+              {analysis.tied ? (
                 <>
-                  {' '}Runner-up {analysis.runnerUp.id} scored {analysis.runnerUp.score.toFixed(5)} from
-                  ranks {rankLabel(analysis.runnerUp.bm25Rank)} and #{analysis.runnerUp.denseRank} — a margin of{' '}
-                  {(analysis.winner.score - analysis.runnerUp.score).toFixed(5)}.
-                  {analysis.winner.bm25Rank > 1 && analysis.winner.denseRank > 1 && (
-                    <> Note that {analysis.winner.id} did not top either individual list; consistency
-                    across both is what RRF rewards.</>
+                  {analysis.tied} fuse to the same score,{' '}
+                  <strong style={{ color: 'var(--c2)' }}>{analysis.winner.score.toFixed(5)}</strong>, so RRF
+                  cannot separate them. The table lists them in id order; that order is not a ranking.
+                </>
+              ) : (
+                <>
+                  {analysis.winner.id} placed <strong style={{ color: 'var(--c4)' }}>{rankLabel(analysis.winner.bm25Rank)}</strong> in
+                  BM25 and <strong style={{ color: 'var(--c1)' }}>#{analysis.winner.denseRank}</strong> in dense retrieval,
+                  contributing {analysis.winner.bm25Rank
+                    ? `1/(${k}+${analysis.winner.bm25Rank}) = ${rrf(analysis.winner.bm25Rank, k).toFixed(5)}`
+                    : 'nothing from BM25'} and
+                  1/({k}+{analysis.winner.denseRank}) = {rrf(analysis.winner.denseRank, k).toFixed(5)} for a fused{' '}
+                  <strong style={{ color: 'var(--c2)' }}>{analysis.winner.score.toFixed(5)}</strong>.
+                  {analysis.runnerUp && (
+                    <>
+                      {' '}Runner-up {analysis.runnerUp.id} scored {analysis.runnerUp.score.toFixed(5)} from
+                      ranks {rankLabel(analysis.runnerUp.bm25Rank)} and {rankLabel(analysis.runnerUp.denseRank)} — a margin of{' '}
+                      {(analysis.winner.score - analysis.runnerUp.score).toFixed(5)}.
+                      {analysis.winner.bm25Rank > 1 && analysis.winner.denseRank > 1 && (
+                        <> Note that {analysis.winner.id} did not top either individual list; consistency
+                        across both is what RRF rewards.</>
+                      )}
+                    </>
                   )}
                 </>
               )}

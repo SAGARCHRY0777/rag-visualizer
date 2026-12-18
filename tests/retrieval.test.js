@@ -16,8 +16,10 @@ import {
   rankBy,
   rankBM25,
   fuseRRF,
+  hybridRank,
   EMBED_DIMS,
 } from '../src/lib/retrieval.js'
+import { PRESETS } from '../src/data/presets.js'
 
 /* ----------------------------------------------------------------- fixtures */
 
@@ -44,6 +46,19 @@ test('tokenize lowercases and strips punctuation', () => {
   )
   // Punctuation-only input yields no tokens rather than throwing.
   assert.deepEqual(tokenize('  ...  ?! '), [])
+})
+
+test('tokenize keeps letters and marks in any script whole', () => {
+  // An ASCII-only pattern cut these into 'caf', 'r', 'sum', 'na', 've', and
+  // returned nothing at all for Hindi or Japanese.
+  assert.deepEqual(tokenize('Café RÉSUMÉ naïve'), ['café', 'résumé', 'naïve'])
+  assert.deepEqual(tokenize('Straße Größe'), ['straße', 'größe'])
+  // Devanagari vowel signs and the virama are combining marks, not letters.
+  assert.deepEqual(tokenize('हिन्दी भाषा सीखना'), ['हिन्दी', 'भाषा', 'सीखना'])
+  // No spaces in Japanese, so each run between punctuation is one token.
+  assert.deepEqual(tokenize('東京は日本の首都です。富士山'), ['東京は日本の首都です', '富士山'])
+  // An accent typed as a combining mark matches the precomposed letter.
+  assert.deepEqual(tokenize('cafe\u0301'), tokenize('caf\u00e9'))
 })
 
 test('contentTokens drops stopwords and single characters', () => {
@@ -76,6 +91,19 @@ test('splitSentences splits on . ! ? and keeps an unterminated tail', () => {
   assert.deepEqual(splitSentences('!?.'), ['!?.'])
   assert.deepEqual(splitSentences(''), [])
   assert.deepEqual(splitSentences('   \n\t  '), [])
+})
+
+test('splitSentences does not break on decimals, versions or e.g.', () => {
+  // Splitting on every '.' turned '3.14 is pi.' into ['3.', '14 is pi.'].
+  assert.deepEqual(splitSentences('Pi is 3.14. It never ends.'), ['Pi is 3.14.', 'It never ends.'])
+  assert.deepEqual(splitSentences('Upgrade to v2.1 today. It is faster.'), ['Upgrade to v2.1 today.', 'It is faster.'])
+  // A known limit of the Unicode rules: no abbreviation list, so 'Dr.' still
+  // ends a sentence. '$3.50' and 'e.g.' no longer do.
+  assert.deepEqual(
+    splitSentences('Dr. Smith paid $3.50 for e.g. tea. Next one'),
+    ['Dr.', 'Smith paid $3.50 for e.g. tea.', 'Next one'],
+  )
+  assert.deepEqual(splitSentences('यह एक वाक्य है। यह दूसरा है।'), ['यह एक वाक्य है।', 'यह दूसरा है।'])
 })
 
 /* ------------------------------------------------------------------ vectors */
@@ -278,4 +306,31 @@ test('rankBM25 leaves zero-score documents unranked, so RRF gives them no BM25 c
 test('rankBy breaks ties in natural id order, so D2 ranks before D10', () => {
   const tied = [{ id: 'D10', s: 1 }, { id: 'D2', s: 1 }, { id: 'D1', s: 1 }]
   assert.deepEqual(rankBy(tied, x => x.s).map(r => r.id), ['D1', 'D2', 'D10'])
+})
+
+test('hybridRank reports a tie instead of letting id order pick a winner', () => {
+  // D2 is BM25 #3 and dense #1, D3 the reverse, so both fuse to 1/63 + 1/61.
+  const databases = PRESETS.find(p => p.id === 'databases')
+  const { fused, top } = hybridRank(databases.query, databases.docs)
+  assert.deepEqual(top.map(t => t.id), ['D2', 'D3'])
+  assert.equal(fused[0].score, fused[1].score)
+
+  // The tied pair is listed in natural id order, the same rule as rankBy. The
+  // old plain localeCompare put 'D10' before 'D3'.
+  const renamed = databases.docs.map(d => (d.id === 'D2' ? { ...d, id: 'D10' } : d))
+  const ranked = hybridRank(databases.query, renamed)
+  assert.deepEqual(ranked.top.map(t => t.id), ['D3', 'D10'])
+
+  const immunology = PRESETS.find(p => p.id === 'immunology')
+  assert.deepEqual(hybridRank(immunology.query, immunology.docs).top.map(t => t.id), ['D3'])
+})
+
+test('hybridRank leaves a zero cosine unranked in dense, as BM25 does with a zero score', () => {
+  // Stopwords only: no content token, so a zero vector and a zero cosine. It
+  // used to take the last dense rank and 1/(k + rank) of RRF credit for it.
+  const docs = [...DOCS, { id: 'empty', text: 'the of and' }]
+  const { sparse, dense, fused } = hybridRank(QUERY, docs)
+  assert.ok(!sparse.some(d => d.id === 'empty'))
+  assert.ok(!dense.some(d => d.id === 'empty'))
+  assert.equal(fused.find(f => f.id === 'empty').score, 0)
 })

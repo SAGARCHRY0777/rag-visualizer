@@ -19,9 +19,15 @@ const STOPWORDS = new Set([
 
 export const EMBED_DIMS = 256
 
-/** Lowercased word tokens, punctuation stripped. */
+/**
+ * Lowercased word tokens, punctuation stripped. Letters, combining marks and
+ * digits in any script count, so "café" and "हिन्दी" stay whole. NFC first, so
+ * an accent typed as a separate combining mark matches the precomposed one.
+ * Splitting is on spaces and punctuation, so a script written without spaces
+ * (Japanese, Chinese) comes out as one token per run of text.
+ */
 export function tokenize(text) {
-  return (String(text).toLowerCase().match(/[a-z0-9][a-z0-9'-]*/g) ?? [])
+  return (String(text).normalize('NFC').toLowerCase().match(/[\p{L}\p{N}][\p{L}\p{M}\p{N}'-]*/gu) ?? [])
 }
 
 /** Tokens minus stopwords and single characters — what actually carries meaning. */
@@ -29,24 +35,23 @@ export function contentTokens(text) {
   return tokenize(text).filter(t => t.length > 1 && !STOPWORDS.has(t))
 }
 
-/** Split on sentence-ending punctuation, keeping a trailing fragment if unterminated. */
+const SENTENCES = new Intl.Segmenter('en', { granularity: 'sentence' })
+
+/**
+ * Sentences by the Unicode rules (UAX #29) that ship in every modern browser
+ * and Node, keeping a trailing fragment if unterminated. Splitting on every
+ * "." cut "$3.50", "v2.1" and "e.g." in half; these rules do not. They carry
+ * no abbreviation list, so "Dr. Smith" still splits after "Dr.".
+ * Punctuation-only pieces are dropped, unless that is all the text holds:
+ * a splitter that silently eats its input is the worse bug.
+ */
 export function splitSentences(text) {
   const trimmed = String(text).trim()
   if (!trimmed) return []
-  // `matched.join('').length` was used as an offset into `trimmed`, which only
-  // holds while the matches start at 0 and are contiguous. Text opening with
-  // . ! or ? is skipped by the pattern, so the offset ran short and the tail
-  // re-emitted the end of a sentence already in the list. Track the real end
-  // of the last match instead.
-  const out = []
-  let end = 0
-  for (const m of trimmed.matchAll(/[^.!?]+[.!?]+/g)) {
-    out.push(m[0].trim())
-    end = m.index + m[0].length
-  }
-  const tail = trimmed.slice(end).trim()
-  if (tail) out.push(tail)
-  return out.filter(Boolean)
+  const out = [...SENTENCES.segment(trimmed)]
+    .map(s => s.segment.trim())
+    .filter(s => /[\p{L}\p{N}]/u.test(s))
+  return out.length ? out : [trimmed]
 }
 
 /** FNV-1a — small, fast, and stable across reloads so scores never drift. */
@@ -237,7 +242,11 @@ export function rrf(rank, k = RRF_K) {
   return 1 / (k + rank)
 }
 
-/** Dense-ranking helper: 1-based ranks after sorting descending by `key`. */
+/**
+ * Ordinal ranks, 1-based, descending by `key`. Equal scores still get
+ * different ranks, in natural id order (D2 before D10): a rank alone never
+ * shows a tie, so compare scores to find one.
+ */
 export function rankBy(items, key) {
   return [...items]
     // Ties broke by input order, so the same documents entered in a different
@@ -270,4 +279,30 @@ export function fuseRRF(ids, lists, k = RRF_K) {
     }))
     return { id, parts, score: parts.reduce((s, p) => s + p.contribution, 0) }
   })
+}
+
+/**
+ * BM25 and dense retrieval fused with RRF, best first, ties in id order. The
+ * app and scripts/results.mjs both call this, so they rank the same way.
+ * `top` is every document sharing the best fused score: more than one is a
+ * tie, and the id order must not be read as a winner.
+ */
+export function hybridRank(query, docs, k = RRF_K) {
+  const queryVec = embedText(query)
+  const sparse = rankBM25(query, docs)
+  // A zero cosine shares no feature with the query. Like a zero BM25 score it
+  // is no evidence, so it stays unranked and earns no RRF credit.
+  const dense = rankBy(
+    docs.map(d => ({ ...d, score: cosineSim(queryVec, embedText(d.text)) })).filter(d => d.score > 0),
+    d => d.score,
+  )
+  const ranks = list => Object.fromEntries(list.map(d => [d.id, d.rank]))
+  const fused = rankBy(
+    fuseRRF(docs.map(d => d.id), [
+      { label: 'BM25', ranks: ranks(sparse) },
+      { label: 'Dense', ranks: ranks(dense) },
+    ], k),
+    f => f.score,
+  )
+  return { sparse, dense, fused, top: fused.filter(f => f.score === fused[0].score) }
 }

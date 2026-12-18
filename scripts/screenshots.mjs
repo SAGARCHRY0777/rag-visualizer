@@ -6,7 +6,7 @@
  * and fails loudly if Chrome is not installed rather than silently producing
  * nothing.
  */
-import { spawn } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import { mkdirSync } from 'node:fs'
 import { chromium } from 'playwright-core'
 
@@ -100,5 +100,8 @@ try {
   }
 } finally {
   await browser?.close()
-  server.kill()
+  // On Windows the shell sits between us and vite, and kill() stops only the shell,
+  // which left vite holding the port after every run. Stop the whole tree instead.
+  if (process.platform === 'win32') spawnSync('taskkill', ['/pid', String(server.pid), '/T', '/F'], { stdio: 'ignore' })
+  else server.kill()
 }
